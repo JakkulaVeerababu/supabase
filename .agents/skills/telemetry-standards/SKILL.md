@@ -95,8 +95,6 @@ If you need to tell values apart, derive a category (`public` / `protected` / `c
 
 This section takes precedence over "match similar events" guidance elsewhere in this skill: if a similar event carries a user-defined name, don't copy that property.
 
-`data-attr` attributes are not tracked while PostHog autocapture is off (`autocapture: false` in `packages/common/posthog-client.ts`). Keep their values static strings, and never build them from user-defined names, in case autocapture is enabled later.
-
 ## Privacy: Secrets, Project Content and URL State
 
 Telemetry only runs for visitors who accepted analytics. Consent does not make it acceptable to collect secrets or the data customers keep in their projects.
@@ -126,6 +124,8 @@ Telemetry only runs for visitors who accepted analytics. Consent does not make i
 - Nothing may be sent when `IS_PLATFORM` is false. Self-hosted Studio sends no telemetry
 
 ## Required Pattern
+
+**Never use `data-attr` (or any other `data-*` attribute) to send PostHog events.** Track every event with an explicit `track()` call from `useTrack`, defined in `packages/common/telemetry-constants.ts`. `data-attr` bypasses event typing and the review rules in this skill, and does nothing while autocapture is off (`autocapture: false` in `packages/common/posthog-client.ts`). Don't add new `data-attr` attributes, and replace existing ones with `track()` when touching that code.
 
 Import `useTrack` from `@/lib/telemetry/track` (within `apps/studio/`).
 
@@ -206,6 +206,7 @@ When reviewing a PR, flag these as **required changes:**
 5. **Unmeasured feature flags** — a PostHog flag gates new behavior but its value is not captured in any `track()` call, or there is no outcome tracking for the gated behavior
 6. **User-defined names or identifiers in properties** — schema, table, column, function, bucket, policy, project or branch names, SQL or other free text, raw error messages, or extra IDs sent as property values, or a new property typed as plain `string` that could hold one (feature flag values excepted). Required even when the value looks harmless; ask for a count, enum, boolean or category instead
 7. **Secrets, project content, URL state or consent** — a property that can carry a secret or content read from a project; new query-string or hash state holding tokens, user input or row values with no redaction; a send path that bypasses the consent check; analytics storage written before consent
+8. **`data-attr` usage** — a new `data-attr` (or other `data-*` attribute) used for PostHog tracking instead of a typed `track()` call
 
 When a PR adds user-facing interactions (buttons, forms, toggles, modals) **without** tracking, suggest:
 
@@ -256,7 +257,7 @@ To add tracking for a user action:
 - [ ] Event name is snake_case
 - [ ] Properties are camelCase and self-explanatory
 - [ ] Event defined in telemetry-constants.ts with accurate `@group Events`, `@source`, and (if page-specific) `@page`
-- [ ] Using the `useTrack` hook
+- [ ] Using the `useTrack` hook, with no `data-attr` attributes for tracking
 - [ ] Not tracking passive views/appearances
 - [ ] No PII in event properties (emails, names, IPs, etc.)
 - [ ] No user-defined names or identifiers in properties (schema, table, column, function, bucket, policy, project, branch), and no free text, raw error messages or extra IDs
